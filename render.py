@@ -641,13 +641,13 @@ for _c in CARDS + HEROES:
 ALSO = [
     ("16", "PAPUA STAYS 62 \u2014 no new deaths; 69 hurt"),
     ("17", "DOHA \u2014 Iran sets terms to open Hormuz"),
-    ("18", "SPACE WEAPON \u2014 China tests orbital weapon"),
+    ("18", "SPACE WEAPON \u2014 China tests orbital arms"),
     ("19", "EU \u20ac1.79bn, 9th of \u20ac90bn \u2020 \u2014 to Ukraine"),
     ("20", "SHADOW FLEET \u2020 \u2014 18 ships boarded/18 mo"),
-    ("21", "FAKE TRANSCRIPT \u2014 Macron\u2013Burnham forgery"),
+    ("21", "FAKE TRANSCRIPT \u2014 Macron\u2013Burnham"),
     ("22", "SENKAKU \u2020 \u2014 Russian helo, first in 10+ yrs"),
     ("23", "G20 \u2014 Putin to skip Florida; Lavrov leads"),
-    ("24", "MERCOSUR \u2020 \u2014 Lula warns Brazil may go alone"),
+    ("24", "MERCOSUR \u2020 \u2014 Lula: Brazil may go alone"),
     ("25", "LAGARDE \u2020 \u2014 WEF board offers her the chair"),
     ("26", "BILLIE HOLIDAY \u2014 pardoned posthumously"),
     ("27", "BELGIUM \u2014 De Wever calls coalition talks"),
@@ -664,7 +664,7 @@ ALSO = [
     ("38", "PRETORIUS, 20 \u2014 youngest century \u00d73 formats"),
     ("39", "IRELAND \u2014 women reach 2027 World Cup, 2\u20130"),
     ("40", "BITCOIN \u2020 \u2014 falls below $41,000"),
-    ("41", "SHIVELUCH \u2020 \u2014 Kamchatka eruption, ash 10 km"),
+    ("41", "SHIVELUCH \u2020 \u2014 Kamchatka blast, ash 10 km"),
 ]
 
 # ---------------------------------------------------------------- map
