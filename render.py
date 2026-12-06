@@ -259,22 +259,47 @@ ALSO = [
     ("41", "SHIVELUCH \u2020 \u2014 Kamchatka eruption, ash column 10 km."),
 ]
 
-# name, lat, lon, label dx, dy (px from pin), anchor
+# pin number (kanon order), name, lat, lon — pins only, no text on the map
 PINS = [
-    ("KYIV", 50.45, 30.52, -6, -26, "c"),
-    ("KANIV", 49.75, 31.47, 34, -24, "l"),
-    ("REKO DIQ", 28.90, 62.00, 10, -26, "l"),
-    ("FORT HOOD", 31.13, -97.78, -8, -8, "r"),
-    ("FUDING", 27.33, 120.20, 10, -6, "l"),
-    ("HORMUZ \u00b7 FUJAIRAH", 25.80, 56.30, -14, 26, "c"),
-    ("BANJUL", 13.45, -16.58, -8, -4, "r"),
-    ("BARKIN LADI", 9.53, 8.90, 6, 22, "l"),
-    ("GAZA", 31.50, 34.47, -52, 4, "r"),
-    ("FARASAN", 16.70, 42.10, 8, 18, "l"),
-    ("BEIRUT", 33.89, 35.50, -58, -22, "r"),
-    ("DOHA", 25.29, 51.53, 8, -24, "l"),
-    ("WAMENA", -4.10, 138.95, -10, 24, "c"),
+    (1, "KYIV", 50.45, 30.52),
+    (2, "KANIV", 49.75, 31.47),
+    (3, "REKO DIQ", 28.90, 62.00),
+    (4, "FORT HOOD", 31.13, -97.78),
+    (5, "FUDING", 27.33, 120.20),
+    (6, "HORMUZ \u00b7 FUJAIRAH", 25.80, 56.30),
+    (7, "BANJUL", 13.45, -16.58),
+    (8, "BARKIN LADI", 9.53, 8.90),
+    (9, "GAZA", 31.50, 34.47),
+    (10, "FARASAN", 16.70, 42.10),
+    (11, "BEIRUT", 33.89, 35.50),
+    (12, "DOHA", 25.29, 51.53),
+    (13, "WAMENA", -4.10, 138.95),
 ]
+
+# Numbered discs for the tight clusters are fanned out from the true
+# point with a leader line: at map scale 0.5333 the true separations
+# are ~1 px (Kyiv-Kaniv), ~2 px (Beirut-Gaza), ~5 px (Doha-Hormuz)
+# and ~6 px (Reko Diq-Hormuz) — discs centred on the points would
+# stack and hide the numbers. The leader line ends exactly on the true
+# coordinate (no dot since v4, CEO order); only the number disc is
+# offset. (dx, dy) in px from the point. Offsets are absolute px, so
+# they were re-verified at the v4 scale: every disc pair >=17 px apart
+# (discs are 16 px wide) and no disc covers another pin's true point
+# (>=12 px clearance); leaders 9-29 px. Wamena is nudged (6, 7) so it
+# clears Fuding (16.1 px apart at the v3 scale).
+DISC_OFF = {
+    "KYIV": (-13, -5),
+    "KANIV": (8, -9),
+    "REKO DIQ": (11, -26),
+    "BEIRUT": (1, 22),
+    "GAZA": (18, 15),
+    "DOHA": (15, -10),
+    "HORMUZ \u00b7 FUJAIRAH": (23, 17),
+    "FARASAN": (-22, 17),
+    "BARKIN LADI": (-20, -15),
+    "BANJUL": (-11, 7),
+    "WAMENA": (6, 7),
+}
 
 
 # ---------------------------------------------------------------- scenes
@@ -642,21 +667,17 @@ ALSO = [
     ("41", "SHIVELUCH \u2020 \u2014 Kamchatka eruption, ash 10 km"),
 ]
 
-# Pin label offsets re-measured for the 0.88 px/deg map so the Middle-East
-# cluster (Beirut/Gaza/Doha/Hormuz/Farasan/Barkin Ladi) does not collide.
-_PIN_FIX = {
-    "REKO DIQ": (28.90, 62.00, 12, 8, "l"),
-    "FARASAN": (16.70, 42.10, 8, 34, "l"),
-    "BARKIN LADI": (9.53, 8.90, -8, 30, "r"),
-    "BANJUL": (13.45, -16.58, -8, 14, "r"),
-}
-PINS = [(name, *_PIN_FIX[name]) if name in _PIN_FIX
-        else (name, lat, lon, dx, dy, anchor)
-        for (name, lat, lon, dx, dy, anchor) in PINS]
-
 # ---------------------------------------------------------------- map
-MAP_SCALE = 0.88
-MAP_X0, MAP_Y0 = 103.6, 807.6   # pixel origin for lon -180, lat 84
+# v4 (CEO order 23:30 WIB — map bigger, no red dots): the key is
+# rebalanced (BARKIN LADI moves to column 1 so the two column maxima
+# are 104/78 px instead of 96/104) and tightened (disc 16, text gap 4),
+# so the map panel widens to x 24-270 and the scale rises to 0.5333
+# px/deg (world 192x76 px, was 158x62). The red true-coordinate dots
+# at the leader ends are removed; each leader line still ends exactly
+# on its true coordinate (<1 px). World stays whole (Antarctica cut
+# at -58 as before); sea ring re-measured after render (gate >=25 px).
+MAP_SCALE = 0.5333
+MAP_X0, MAP_Y0 = 51.0, 833.1   # pixel origin for lon -180, lat 84
 
 
 def project(lon, lat):
@@ -678,24 +699,75 @@ def draw_map(d, x0, y0, x1, y1):
         if len(pts) >= 3:
             d.polygon(pts, fill=LAND, outline=LAND_BD)
     d.rectangle([x0, y0, x1, y1], outline=INK, width=2)
-    lf = font(10, True)
-    for name, lat, lon, dx, dy, anchor in PINS:
+    nf = font(10, True)
+    for num, name, lat, lon in PINS:
         px, py = project(lon, lat)
-        d.ellipse([px - 4, py - 4, px + 4, py + 4], fill=RED,
+        dx, dy = DISC_OFF.get(name, (0, 0))
+        cx, cy = px + dx, py + dy
+        if (dx, dy) != (0, 0):
+            # rounded endpoints: PIL truncates float line coords, which
+            # left two leaders 1.1 px off their true point; rounding
+            # keeps every leader end <=0.71 px from its coordinate.
+            d.line([(round(px), round(py)), (round(cx), round(cy))],
+                   fill=INK, width=1)
+        d.ellipse([cx - 8, cy - 8, cx + 8, cy + 8], fill=RED,
                   outline=WHITE, width=2)
-        if anchor == "c":
-            lx = px + dx - text_w(name, lf) / 2
-        elif anchor == "r":
-            lx = px + dx - text_w(name, lf)
-        else:
-            lx = px + dx
-        ly = py + dy
-        for ox, oy in ((-1, 0), (1, 0), (0, -1), (0, 1)):
-            d.text((lx + ox, ly + oy), name, font=lf, fill=WHITE)
-        d.text((lx, ly), name, font=lf, fill=INK)
-    d.text((x0 + 6, y1 - 16),
-           "COASTLINES: NATURAL EARTH 50M \u2014 PINS AT TRUE COORDINATES",
+        ns = str(num)
+        d.text((cx - text_w(ns, nf) / 2, cy - 4), ns, font=nf, fill=WHITE)
+        # v4: no dot at the leader end (CEO order) — the leader line
+        # itself ends exactly on the true coordinate.
+    # v3: panel narrowed to 212 px, so the subline shortens to fit;
+    # the "pins at true coordinates" claim stays in the audit + header.
+    d.text((x0 + 6, y1 - 16), "COASTLINES: NATURAL EARTH 50M",
            font=font(9, True), fill=INK_SOFT)
+
+
+def draw_map_key(d, x0, y0, x1, y1):
+    """Numbered key beside the map, 2 columns at 16 px bold.
+
+    v3 (CEO order 23:16 WIB): 12 px names were unreadable at the 300 px
+    thumbnail (long names only word-shapes). 16 px is the smallest size
+    whose letterforms stay decipherable at thumbnail scale (verified by a
+    font-size test: 12/14 px fail, 16 px reads, 18/20 px read clearly).
+    v4 (CEO order 23:30 WIB): columns rebalanced to widen the map —
+    column 1 = pins 1-6,8, column 2 = pins 7,9-13 (number order inside
+    each column). "HORMUZ · FUJAIRAH" is the only entry that wraps: it
+    is split over two lines ("HORMUZ ·" / "FUJAIRAH") so both words
+    stay whole and readable — never shortened to an abbreviation.
+    """
+    kf = font(16, True)
+    nf = font(10, True)
+    # v4 (CEO order 23:30 WIB — map bigger): columns rebalanced so the
+    # two column maxima are 104/78 px instead of 96/104 — BARKIN LADI
+    # moves to column 1, BANJUL (65 px) to column 2. Numbers stay in
+    # ascending order inside each column (col1: 1-6,8; col2: 7,9-13);
+    # the disc numbers make lookup unambiguous. Disc 16 + text gap 4
+    # (was 18 + 6). Column widths: col1 20+104=124, col2 20+78=98.
+    col1_x, col2_x = x0, x0 + 128
+    d.line([(x0 - 3, y0), (x0 - 3, y1)], fill=RULE, width=1)
+    pitch = 22
+    entries1 = [(1, "KYIV"), (2, "KANIV"), (3, "REKO DIQ"),
+                (4, "FORT HOOD"), (5, "FUDING"),
+                (6, ("HORMUZ \u00b7", "FUJAIRAH")), (8, "BARKIN LADI")]
+    entries2 = [(7, "BANJUL"), (9, "GAZA"), (10, "FARASAN"),
+                (11, "BEIRUT"), (12, "DOHA"), (13, "WAMENA")]
+    for col_x, entries in ((col1_x, entries1), (col2_x, entries2)):
+        y = y0 + 2
+        for num, name in entries:
+            if isinstance(name, tuple):
+                lines = list(name)
+            else:
+                lines = [name]
+            block_h = pitch * len(lines)
+            cy = y + block_h / 2
+            d.ellipse([col_x, cy - 8, col_x + 16, cy + 8], fill=RED,
+                      outline=WHITE, width=1)
+            ns = str(num)
+            d.text((col_x + 8 - text_w(ns, nf) / 2, cy - 5), ns, font=nf,
+                   fill=WHITE)
+            for i, line in enumerate(lines):
+                d.text((col_x + 20, y + i * pitch), line, font=kf, fill=INK)
+            y += block_h
 
 # ---------------------------------------------------------------- layout
 MX = 24
@@ -776,7 +848,8 @@ def render_page():
            font=font(13, True), fill=INK)
     d.text((508, 752), "ALSO ON SATURDAY \u2014 26 MORE STORIES",
            font=font(13, True), fill=RED)
-    draw_map(d, MX, 772, 500, 970)
+    draw_map(d, MX, 772, 270, 970)
+    draw_map_key(d, 276, 772, 502, 970)
     # ALSO panel (dark)
     d.rectangle([508, 772, 1000, 970], fill=BLACK)
     nf, tf = font(10, True), font(10)
